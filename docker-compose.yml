@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: petshop-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: petshop
+      POSTGRES_USER: petshop
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-petshop-change-me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petshop -d petshop"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [petshop]
+
+  backend:
+    build: ./backend
+    container_name: petshop-backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/petshop
+      DB_USER: petshop
+      DB_PASSWORD: ${DB_PASSWORD:-petshop-change-me}
+      JWT_SECRET: ${JWT_SECRET:-replace-this-secret-with-at-least-32-random-characters}
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["8080"]
+    networks: [petshop]
+
+  frontend:
+    build: ./frontend
+    container_name: petshop-web
+    restart: unless-stopped
+    depends_on: [backend]
+    ports:
+      - "${APP_PORT:-8088}:80"
+    networks: [petshop]
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    profiles: ["tools"]
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@petshop.local
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin-change-me}
+    ports:
+      - "5050:80"
+    depends_on: [db]
+    networks: [petshop]
+
+volumes:
+  postgres_data:
+networks:
+  petshop:
+    driver: bridge

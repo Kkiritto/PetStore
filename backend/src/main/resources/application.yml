@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/petshop}
+    username: ${DB_USER:petshop}
+    password: ${DB_PASSWORD:petshop}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+server:
+  port: 8080
+app:
+  jwt-secret: ${JWT_SECRET:change-me-to-a-long-secure-secret-key-for-petshop-app-2026}
+  jwt-expiration-ms: 86400000
